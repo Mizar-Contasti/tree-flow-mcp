@@ -3,7 +3,7 @@ import { ok } from './util.js';
 
 // Un borrado por tipo en una sola herramienta, como treeflow_get_detail: diez herramientas
 // casi iguales pesaban en el catálogo en cada llamada.
-const KINDS = ['branch', 'leaf', 'intent', 'entity', 'template', 'tool', 'script', 'capture', 'transfer', 'test_suite', 'condition', 'sql_query', 'sql_connection'] as const;
+const KINDS = ['branch', 'leaf', 'intent', 'entity', 'template', 'tool', 'script', 'capture', 'transfer', 'test_suite', 'condition', 'sql_query', 'sql_connection', 'prompt'] as const;
 type Kind = (typeof KINDS)[number];
 
 const remove: Record<Kind, (c: TreeflowClient, treeId: string, ref: string) => Promise<any>> = {
@@ -19,6 +19,14 @@ const remove: Record<Kind, (c: TreeflowClient, treeId: string, ref: string) => P
   test_suite: (c, _t, ref) => c.deleteTestSuite(ref),
   sql_query: (c, t, ref) => c.deleteSql(t, 'consulta', ref),
   sql_connection: (c, t, ref) => c.deleteSql(t, 'conexión', ref),
+  prompt: async (c, t, ref) => {
+    const prompts: any[] = await c.listPrompts(t);
+    const byId = prompts.find((p) => p.id === ref);
+    const byName = prompts.filter((p) => String(p.nombre).trim().toLowerCase() === ref.trim().toLowerCase());
+    const found = byId ?? (byName.length === 1 ? byName[0] : undefined);
+    if (!found) throw new Error(`No existe un prompt (o hay varios) "${ref}". Hay: ${prompts.map((p) => p.nombre).join(', ') || 'ninguno'}.`);
+    return c.deletePrompt(found.id);
+  },
   condition: async (c, t, ref) => c.deleteCondition((await c.findCondition(t, ref)).condicion_id),
 };
 
@@ -29,7 +37,7 @@ export function registerDeleteTools(client: TreeflowClient) {
       description:
         'Borra UNA pieza del bot. Es irreversible: confírmalo con el usuario antes. tipo: branch (con todas sus ' +
         'hojas), leaf, intent, entity, template, tool (API), script, capture, transfer, condition (las reglas que la usan se quedan como propias), sql_query, sql_connection (si ninguna ' +
-        'consulta la usa) o test_suite (con su historial). ref es el ID; tool, script, capture, condition y sql_* aceptan también el nombre. Borrar intenciones o entidades obliga a ' +
+        'consulta la usa), prompt (de un bot generativo; si lo usa un nodo, avisa cuáles) o test_suite (con su historial). ref es el ID; tool, script, capture, condition, prompt y sql_* aceptan también el nombre. Borrar intenciones o entidades obliga a ' +
         'reentrenar. Los bots y los usuarios no se borran desde aquí.',
       inputSchema: {
         type: 'object',

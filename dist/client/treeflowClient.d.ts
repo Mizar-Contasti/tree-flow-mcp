@@ -66,6 +66,12 @@ export interface ToolVariableInput {
     jsonPath?: string;
     testValue?: string;
     fallbackValue?: string;
+    /** Entradas (bots generativos): si el motor debe tener el dato antes de llamar. Sin la clave: requerida si no hay fallbackValue. */
+    required?: boolean;
+    /** Entradas (bots generativos): qué clase de dato es; el motor lo valida antes de llamar a la API. Va aparte de `type`. */
+    tipo?: 'texto' | 'numero' | 'fecha' | 'email' | 'telefono' | 'codigo' | 'lista';
+    /** Entradas de tipo `lista`: los valores permitidos. */
+    opciones?: string[];
 }
 export interface ToolInput {
     name?: string;
@@ -119,6 +125,7 @@ export declare class TreeflowClient {
         description?: string;
         purpose?: string;
         primary_language?: string;
+        engine?: 'clasico' | 'savia';
     }): Promise<any>;
     updateTree(treeId: string, data: Record<string, any>): Promise<any>;
     /** "saas" (app.tree-flow.com y dev: sin ambientes) o "instancia". */
@@ -416,4 +423,27 @@ export declare class TreeflowClient {
         is_active?: boolean;
     }): Promise<any>;
     listCredentials(): Promise<any>;
+    /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
+    listPrompts(treeId: string): Promise<any[]>;
+    createPrompt(treeId: string, data: {
+        nombre: string;
+        texto?: string;
+        enlaces?: any[];
+    }): Promise<any>;
+    updatePrompt(promptId: string, data: {
+        nombre?: string;
+        texto?: string;
+        enlaces?: any[];
+    }): Promise<any>;
+    deletePrompt(promptId: string): Promise<any>;
+    /** Tokens del bot en los últimos `dias`: total, por día y por conversación. */
+    getGenerativeUsage(treeId: string, dias?: number): Promise<any>;
+    /** Crea (sin id) o modifica una credencial de IA. Sólo el admin del workspace escribe. */
+    saveCredential(credentialId: string | undefined, data: {
+        name?: string;
+        provider_type?: string;
+        config?: Record<string, any>;
+    }): Promise<any>;
+    /** Los modelos de chat que una credencial guardada ve en su proveedor (la clave no sale del servidor). */
+    listModels(credentialId: string, providerType: string): Promise<any>;
 }

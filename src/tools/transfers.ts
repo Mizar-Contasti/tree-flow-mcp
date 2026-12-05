@@ -37,7 +37,8 @@ export function registerTransferTools(client: TreeflowClient) {
         'sólo hace falta mandar lo que cambia; un *** que devuelvas no pisa el token guardado. Con endpoint_url el ' +
         'webhook recibe human_transfer (historial en json/text/markdown, adjuntos, injected_context y la URL y token ' +
         'para responder), visitor_message y visitor_left. Sin endpoint_url sólo va a la mesa de ayuda de Treeflow. ' +
-        'El destino Telegram (bot de BotFather + agente vinculado) se conecta desde el panel: lleva token. Máx. 20 por bot.',
+        'El destino Telegram (bot de BotFather + agente vinculado) se conecta desde el panel: lleva token. Máx. 20 por bot. ' +
+        'En un bot generativo un prompt la nombra con #transferir.Nombre_con_guiones_bajos y eso la activa en el nodo.',
       inputSchema: {
         type: 'object',
         properties: {

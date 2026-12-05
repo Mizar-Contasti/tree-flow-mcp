@@ -251,6 +251,9 @@ function toVariables(vars) {
         jsonPath: v.jsonPath ?? '',
         ...(v.testValue !== undefined ? { testValue: v.testValue } : {}),
         ...(v.fallbackValue !== undefined ? { fallbackValue: v.fallbackValue } : {}),
+        ...(v.required !== undefined ? { required: v.required } : {}),
+        ...(v.tipo !== undefined ? { tipo: v.tipo } : {}),
+        ...(v.opciones !== undefined ? { opciones: v.opciones } : {}),
     }));
 }
 // Oculta secretos en lo que se devuelve al modelo. Los valores reales siguen en el
@@ -1252,6 +1255,45 @@ export class TreeflowClient {
     // --- 15. CREDENCIALES ---
     async listCredentials() {
         const response = await this.client.get('/api/credentials/');
+        return response.data;
+    }
+    // --- 16. TREEFLOW GENERATIVO (bots con Tree.engine = "savia") ---
+    /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
+    async listPrompts(treeId) {
+        const response = await this.client.get(`/api/savia/${treeId}/prompts`);
+        return response.data;
+    }
+    async createPrompt(treeId, data) {
+        const response = await this.client.post(`/api/savia/${treeId}/prompts`, data);
+        return response.data;
+    }
+    async updatePrompt(promptId, data) {
+        const response = await this.client.put(`/api/savia/prompts/${promptId}`, data);
+        return response.data;
+    }
+    async deletePrompt(promptId) {
+        const response = await this.client.delete(`/api/savia/prompts/${promptId}`);
+        return response.data;
+    }
+    /** Tokens del bot en los últimos `dias`: total, por día y por conversación. */
+    async getGenerativeUsage(treeId, dias = 30) {
+        const response = await this.client.get(`/api/savia/${treeId}/consumo`, { params: { dias } });
+        return response.data;
+    }
+    /** Crea (sin id) o modifica una credencial de IA. Sólo el admin del workspace escribe. */
+    async saveCredential(credentialId, data) {
+        const response = credentialId
+            ? await this.client.put(`/api/credentials/${credentialId}`, data)
+            : await this.client.post('/api/credentials/', data);
+        return response.data;
+    }
+    /** Los modelos de chat que una credencial guardada ve en su proveedor (la clave no sale del servidor). */
+    async listModels(credentialId, providerType) {
+        const response = await this.client.post('/api/credentials/modelos', {
+            provider_type: providerType,
+            config: {},
+            credential_id: credentialId,
+        });
         return response.data;
     }
 }

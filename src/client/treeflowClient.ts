@@ -286,6 +286,12 @@ export interface ToolVariableInput {
   jsonPath?: string;
   testValue?: string;
   fallbackValue?: string;
+  /** Entradas (bots generativos): si el motor debe tener el dato antes de llamar. Sin la clave: requerida si no hay fallbackValue. */
+  required?: boolean;
+  /** Entradas (bots generativos): qué clase de dato es; el motor lo valida antes de llamar a la API. Va aparte de `type`. */
+  tipo?: 'texto' | 'numero' | 'fecha' | 'email' | 'telefono' | 'codigo' | 'lista';
+  /** Entradas de tipo `lista`: los valores permitidos. */
+  opciones?: string[];
 }
 
 function toVariables(vars?: ToolVariableInput[]) {
@@ -297,6 +303,9 @@ function toVariables(vars?: ToolVariableInput[]) {
     jsonPath: v.jsonPath ?? '',
     ...(v.testValue !== undefined ? { testValue: v.testValue } : {}),
     ...(v.fallbackValue !== undefined ? { fallbackValue: v.fallbackValue } : {}),
+    ...(v.required !== undefined ? { required: v.required } : {}),
+    ...(v.tipo !== undefined ? { tipo: v.tipo } : {}),
+    ...(v.opciones !== undefined ? { opciones: v.opciones } : {}),
   }));
 }
 
@@ -454,7 +463,7 @@ export class TreeflowClient {
     };
   }
 
-  async createTree(data: { name: string; description?: string; purpose?: string; primary_language?: string }) {
+  async createTree(data: { name: string; description?: string; purpose?: string; primary_language?: string; engine?: 'clasico' | 'savia' }) {
     const response = await this.client.post('/trees', data);
     return response.data;
   }
@@ -1423,6 +1432,52 @@ export class TreeflowClient {
   // --- 15. CREDENCIALES ---
   async listCredentials() {
     const response = await this.client.get('/api/credentials/');
+    return response.data;
+  }
+
+  // --- 16. TREEFLOW GENERATIVO (bots con Tree.engine = "savia") ---
+  /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
+  async listPrompts(treeId: string) {
+    const response = await this.client.get(`/api/savia/${treeId}/prompts`);
+    return response.data as any[];
+  }
+
+  async createPrompt(treeId: string, data: { nombre: string; texto?: string; enlaces?: any[] }) {
+    const response = await this.client.post(`/api/savia/${treeId}/prompts`, data);
+    return response.data;
+  }
+
+  async updatePrompt(promptId: string, data: { nombre?: string; texto?: string; enlaces?: any[] }) {
+    const response = await this.client.put(`/api/savia/prompts/${promptId}`, data);
+    return response.data;
+  }
+
+  async deletePrompt(promptId: string) {
+    const response = await this.client.delete(`/api/savia/prompts/${promptId}`);
+    return response.data;
+  }
+
+  /** Tokens del bot en los últimos `dias`: total, por día y por conversación. */
+  async getGenerativeUsage(treeId: string, dias = 30) {
+    const response = await this.client.get(`/api/savia/${treeId}/consumo`, { params: { dias } });
+    return response.data;
+  }
+
+  /** Crea (sin id) o modifica una credencial de IA. Sólo el admin del workspace escribe. */
+  async saveCredential(credentialId: string | undefined, data: { name?: string; provider_type?: string; config?: Record<string, any> }) {
+    const response = credentialId
+      ? await this.client.put(`/api/credentials/${credentialId}`, data)
+      : await this.client.post('/api/credentials/', data);
+    return response.data;
+  }
+
+  /** Los modelos de chat que una credencial guardada ve en su proveedor (la clave no sale del servidor). */
+  async listModels(credentialId: string, providerType: string) {
+    const response = await this.client.post('/api/credentials/modelos', {
+      provider_type: providerType,
+      config: {},
+      credential_id: credentialId,
+    });
     return response.data;
   }
 }

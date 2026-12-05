@@ -1,5 +1,6 @@
 import { TreeflowClient, maskSecrets } from '../client/treeflowClient.js';
 import { DEFAULT_SECTIONS, SECTIONS, Section, treeHeader, treeOutline, withoutNoise } from './resumen.js';
+import { asignarIa } from './generative.js';
 import { ok } from './util.js';
 
 export function registerTreeTools(client: TreeflowClient) {
@@ -59,7 +60,9 @@ export function registerTreeTools(client: TreeflowClient) {
     },
     {
       name: 'treeflow_create_tree',
-      description: 'Crea un nuevo bot (árbol) en el espacio de trabajo de Treeflow. En una instancia nace en sus tres ambientes (Dev, QA, Prod) y devuelve el Dev. Si el plan llegó a su tope de bots, responde 400/403 con el motivo.',
+      description:
+        'Crea un nuevo bot (árbol) en el espacio de trabajo de Treeflow. En una instancia nace en sus tres ambientes (Dev, QA, Prod) y devuelve el Dev. Si el plan llegó a su tope de bots, responde 400/403 con el motivo. ' +
+        'engine "savia" crea un bot GENERATIVO (no cambia después): nace con el flujo, los prompts y los ejemplos del rubro; ponle credential de IA para que converse. Guía: treeflow_guide("generativo").',
       inputSchema: {
         type: 'object',
         properties: {
@@ -67,11 +70,26 @@ export function registerTreeTools(client: TreeflowClient) {
           description: { type: 'string', description: 'Descripción de las funciones del bot' },
           purpose: { type: 'string', description: 'Giro o propósito (hotel, restaurante, inmobiliaria, clinica_spa, rrhh, general)' },
           primary_language: { type: 'string', description: 'Idioma principal (es, en, pt, fr, it, de). Por defecto: es' },
+          engine: { type: 'string', enum: ['clasico', 'savia'], description: 'clasico (por defecto, determinista) o savia (generativo)' },
+          credential: { type: 'string', description: 'Sólo savia: credencial de IA del workspace (ID o nombre)' },
+          model: { type: 'string', description: 'Sólo savia: modelo de la credencial (treeflow_list_models)' },
         },
         required: ['name'],
       },
-      handler: async (args: { name: string; description?: string; purpose?: string; primary_language?: string }) =>
-        ok(`Bot creado: ${treeHeader(await client.createTree(args))}`),
+      handler: async (args: { name: string; description?: string; purpose?: string; primary_language?: string; engine?: 'clasico' | 'savia'; credential?: string; model?: string }) => {
+        const { credential, model, ...data } = args;
+        if ((credential || model) && data.engine !== 'savia') throw new Error('credential y model sólo valen con engine "savia".');
+        let tree = await client.createTree(data);
+        if (credential || model) {
+          try {
+            tree = await asignarIa(client, tree.tree_id, credential, model);
+          } catch (e: any) {
+            const detail = e?.response?.data?.detail ?? e?.message ?? e;
+            return ok(`Bot creado: ${treeHeader(tree)}\nPero no se asignó la IA (${typeof detail === 'object' ? JSON.stringify(detail) : detail}): treeflow_set_generative_ai.`);
+          }
+        }
+        return ok(`Bot creado: ${treeHeader(tree)}`);
+      },
     },
     {
       name: 'treeflow_update_tree',

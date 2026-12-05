@@ -95,11 +95,12 @@ Medido con sesiones reales de Claude (Sonnet 5.5) sobre las mismas tareas
 | atencion | no | transferencia a humano y mesa de ayuda (sólo lectura) |
 | historial | no | conversaciones reales, historial de cambios y de entrenamientos, y analíticas |
 | admin | no | configuración del bot (umbrales, NLP), canales, voz, usuarios y credenciales |
+| generativo | no | bots generativos (`engine: savia`): prompts con `@Nodo` y `#herramienta`, nodos, credencial y modelo de IA, diagnóstico y consumo |
 | ambientes | no | ver Dev, QA y Prod de un bot y copiar entre ellos (sólo en instancias) |
 
 - `"TREEFLOW_TOOLSETS": "apis,pruebas"` carga la base más esos grupos (sustituye a los de
   por defecto: si los quieres también, nómbralos).
-- `"TREEFLOW_TOOLSETS": "todo"` carga las 71 herramientas.
+- `"TREEFLOW_TOOLSETS": "todo"` carga las 79 herramientas.
 - A mitad de una conversación, el modelo puede activar un grupo con
   `treeflow_enable_tools`. El servidor avisa al cliente (`tools/list_changed`); si tu
   cliente no recarga la lista, añade el grupo a la variable y reinícialo.
@@ -109,7 +110,7 @@ Medido con sesiones reales de Claude (Sonnet 5.5) sobre las mismas tareas
 ## 🛠️ Herramientas
 
 ### Base
-* `treeflow_list_trees` / `treeflow_create_tree`: los bots del workspace. En las demás herramientas, `tree_id` acepta el nombre del bot.
+* `treeflow_list_trees` / `treeflow_create_tree`: los bots del workspace (los generativos salen marcados, con su IA o «SIN credencial»). `create_tree` acepta `engine: "savia"`, `credential` y `model`. En las demás herramientas, `tree_id` acepta el nombre del bot.
 * `treeflow_get_tree_data(secciones, rama)`: el bot por secciones (`canvas`, `ramas`, `intenciones`, `entidades`, `plantillas`); por defecto canvas e intenciones. `rama` limita el canvas a una.
 * `treeflow_get_detail(tipo, ref)`: el detalle de una hoja, intención, entidad, plantilla, API o script, por ID o nombre.
 * `treeflow_create_branch` / `treeflow_update_branch`: las ramas (flujos) del canvas. Una rama nueva trae su hoja Start.
@@ -117,9 +118,9 @@ Medido con sesiones reales de Claude (Sonnet 5.5) sobre las mismas tareas
 * `treeflow_create_intent` / `treeflow_update_intent`: intenciones NLU. `create_intent` recibe una lista; `update_intent` acepta `add_patterns` / `remove_patterns`. Cada parámetro es `{ parameterName, entity, required, prompt }`, con la entidad por nombre (`color`, `sys.number`): el MCP la resuelve a su ID.
 * `treeflow_create_entity` / `treeflow_update_entity`: entidades. Igual, con `add_values` / `remove_values`.
 * `treeflow_save_message_template`: plantillas de mensaje: un texto, o bloques enriquecidos (botones, tarjetas…) dentro de un `payload`.
-* `treeflow_delete(tipo, ref)`: borra una rama, hoja, intención, entidad, plantilla, API, script, captura, transferencia, condición o suite.
+* `treeflow_delete(tipo, ref)`: borra una rama, hoja, intención, entidad, plantilla, API, script, captura, transferencia, condición, prompt (bot generativo) o suite.
 * `treeflow_trigger_training` / `treeflow_get_training_status`: reentrenar (espera a que termine; con `probar`, prueba mensajes al terminar) y consultar el estado. Si no hubo cambios desde el último entrenamiento no reentrena; `force: true` lo fuerza.
-* `treeflow_simulate_message`: probar el bot, siguiendo una conversación con su `session_id`.
+* `treeflow_simulate_message`: probar el bot, siguiendo una conversación con su `session_id`. En un bot generativo añade su depuración (ver «generativo»).
 * `treeflow_guide(tema)`: referencia de plantillas, bloques enriquecidos, APIs, scripts, hojas, capturas y suites.
 
 ### Capturas
@@ -186,9 +187,36 @@ Medido con sesiones reales de Claude (Sonnet 5.5) sobre las mismas tareas
 * `treeflow_get_voice_config` / `treeflow_update_voice_config`.
 * `treeflow_list_users` / `treeflow_create_user` / `treeflow_update_user` / `treeflow_list_credentials`.
 
+### generativo
+Para bots con `engine: "savia"` (Treeflow Generativo): cada nodo es un `playbook` con un **prompt** que menciona lo que el modelo puede usar. La guía completa, con el flujo recomendado, es `treeflow_guide("generativo")`.
+
+* `treeflow_save_credential` / `treeflow_list_models` / `treeflow_set_generative_ai`: la credencial de IA del workspace (sólo el admin escribe; la clave nunca vuelve), los modelos reales que ve y su asignación al bot (`credential`, `model`).
+* `treeflow_list_prompts` / `treeflow_save_prompt`: los prompts. Al guardar, el MCP calcula los `enlaces` de cada mención y **avisa antes de que lo vea nadie** de lo que saldría en rojo en la interfaz: un `@Nodo` o `#herramienta` que no existe, una transferencia inexistente o desactivada, o una herramienta que un nodo que usa ese prompt no tiene activada. La validación local usa la misma normalización que el motor (`src/menciones.ts`, calcado de `core/savia/menciones.py`). `reemplazar` edita el texto sin reenviarlo entero.
+* `treeflow_save_generative_node`: crea o modifica un nodo y su Funcionalidad: `prompt`, `activar` / `desactivar` (APIs, scripts y consultas SQL por nombre o ID; el MCP decide `toolIds` o `scriptIds`), `activar_mencionadas` (activa de golpe lo que el prompt menciona con `#`), `transferencia` y `tool_mappings`. Borrar un nodo: `treeflow_delete` tipo `leaf`; un prompt: tipo `prompt`.
+* `treeflow_diagnose_generative`: por nodo, el prompt, a qué nodos pasa, las herramientas que ofrece (con las entradas obligatorias marcadas con `*`), las transferencias activas (las nombradas en el prompt más la de su Funcionalidad), lo que sale **en rojo**, lo activado que el prompt no menciona, los nodos inalcanzables y si falta la credencial.
+* `treeflow_simulate_message` (ya existía): en un bot generativo añade modelo, nodo inicial y final, camino, herramientas llamadas con argumentos y resultado, tokens, motivo de fin y lo que se quedó en rojo; `ver_prompt: true` incluye el prompt de sistema. La depuración sólo llega al usuario que administra el bot.
+* `treeflow_get_generative_usage`: tokens por día y por conversación.
+* `treeflow_save_tool` / `treeflow_save_script`: las entradas aceptan `required`, `tipo` (`texto`, `numero`, `fecha`, `email`, `telefono`, `codigo`, `lista`) y `opciones`. `treeflow_save_transfer` ya crea las transferencias que un prompt nombra con `#transferir.Nombre`.
+
+Menciones: `@Nodo` (pasar a otro nodo), `#herramienta`, `#transferir.Nombre_con_guiones_bajos` (la palabra cambia con el idioma del bot, el motor las acepta todas), `#terminar`, `#guardar` y `#opciones`. Flujo: crear el bot → credencial y modelo → prompts con menciones → activar la Funcionalidad → diagnosticar → conversar. Con una credencial de apiKey `fake_key`, un backend de desarrollo contesta con un simulador sin red ni gasto.
+
 > El borrado de bots y de usuarios **no** se expone: son operaciones irreversibles que se hacen desde el panel de Treeflow. Tampoco se puede tomar, responder ni cerrar una atención de la mesa de ayuda.
 
 ---
+
+## ✨ Bots generativos (pendiente de publicar: 1.5.0)
+
+Sincroniza el MCP con Treeflow 0.11.85 (Treeflow Generativo). No rompe nada de la 1.4.0; `package.json` sigue en 1.4.0 hasta publicar.
+
+| Nuevo | Qué es |
+|---|---|
+| grupo **generativo** | 8 herramientas (79 con `todo`): credencial y modelo de IA, prompts, nodos generativos, diagnóstico y consumo |
+| `treeflow_create_tree` | `engine: "savia"`, `credential` y `model` |
+| `treeflow_simulate_message` | depuración del turno generativo y `ver_prompt` |
+| `treeflow_delete` tipo `prompt` | borra un prompt (si lo usa un nodo, el backend dice cuáles) |
+| entradas de APIs y scripts | `required`, `tipo` y `opciones` se guardan tal cual las lee el motor |
+| `treeflow_guide("generativo")` | sintaxis de menciones y flujo recomendado |
+| `list_trees` / `get_tree_data` | marcan los bots generativos, su IA y los nodos con su prompt |
 
 ## ✨ Novedades de la 1.4.0 (sobre la 1.3.1)
 

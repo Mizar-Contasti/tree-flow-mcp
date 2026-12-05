@@ -24,6 +24,7 @@ import { registerGuideTools } from './tools/guide.js';
 import { registerConditionTools } from './tools/conditions.js';
 import { registerSqlTools } from './tools/sql.js';
 import { registerEnvironmentTools } from './tools/environments.js';
+import { registerGenerativeTools } from './tools/generative.js';
 
 export interface ToolDef {
   name: string;
@@ -54,6 +55,10 @@ export const TOOLSETS: Record<string, { label: string; match: RegExp }> = {
   admin: {
     label: 'configuración del bot (umbrales, NLP), canales, voz, usuarios y credenciales',
     match: /^treeflow_(get_tree|update_tree|list_integrations|configure_integration|get_voice_config|update_voice_config|list_users|create_user|update_user|list_credentials)$/,
+  },
+  generativo: {
+    label: 'bots generativos (engine savia): prompts con @Nodo y #herramienta, nodos, credencial y modelo de IA, diagnóstico y consumo',
+    match: /^treeflow_(save_credential|list_models|set_generative_ai|list_prompts|save_prompt|save_generative_node|diagnose_generative|get_generative_usage)$/,
   },
   ambientes: { label: 'ambientes Dev, QA y Prod: ver y copiar entre ellos (instancias)', match: /^treeflow_(list_environments|publish)$/ },
 };
@@ -178,6 +183,7 @@ export function buildToolGroups(client: TreeflowClient): Record<string, ToolDef[
     conditions: registerConditionTools(client),
     sql: registerSqlTools(client),
     environments: registerEnvironmentTools(client),
+    generative: registerGenerativeTools(client),
     transfers: registerTransferTools(client),
     suites: registerSuiteTools(client),
     livechat: registerLiveChatTools(client),

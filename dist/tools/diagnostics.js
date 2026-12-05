@@ -1,4 +1,5 @@
 import { canvasNames, conversationSummary, conversationsList, simulationSummary } from './resumen.js';
+import { depuracionGenerativa } from './generative.js';
 import { ok } from './util.js';
 export function registerDiagnosticTools(client) {
     return [
@@ -9,13 +10,15 @@ export function registerDiagnosticTools(client) {
                 'hoja en la que quedó (y el recorrido si pasó por varias), los parámetros capturados, qué scripts, APIs y SQL ' +
                 'corrieron (con qué entradas, cuáles llegaron vacías, qué guardaron y con qué nombre), qué regla de condición ' +
                 'se cumplió y el session_id. Sirve para validar un flujo recién armado. Para seguir la misma conversación, ' +
-                'manda ese session_id en el siguiente mensaje.',
+                'manda ese session_id en el siguiente mensaje. En un bot generativo añade su depuración: modelo, nodo inicial y ' +
+                'final, camino, herramientas llamadas con argumentos y resultado, tokens, motivo de fin y lo que sale EN ROJO.',
             inputSchema: {
                 type: 'object',
                 properties: {
                     tree_id: { type: 'string', description: 'ID del bot/árbol' },
                     message: { type: 'string', description: 'El mensaje de texto que el usuario escribe al bot' },
                     session_id: { type: 'string', description: 'ID de sesión para seguir una conversación (opcional; sin él empieza una nueva)' },
+                    ver_prompt: { type: 'boolean', description: 'Bot generativo: incluye el prompt de sistema completo que vio el modelo (largo)' },
                 },
                 required: ['tree_id', 'message'],
             },
@@ -26,7 +29,8 @@ export function registerDiagnosticTools(client) {
                 if (r?.posicion_final?.camino?.length) {
                     names = canvasNames(await client.listBranches(args.tree_id).catch(() => [])).leaves;
                 }
-                return ok(simulationSummary(r, names));
+                const llm = depuracionGenerativa(r?.debug_llm, { verPrompt: args.ver_prompt, consumo: r?.consumo_llm });
+                return ok([simulationSummary(r, names), ...llm].join('\n'));
             },
         },
         {

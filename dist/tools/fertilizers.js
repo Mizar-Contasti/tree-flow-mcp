@@ -21,7 +21,8 @@ export function registerFertilizerTools(client) {
             description: 'Crea (sin tool_id) o modifica (con tool_id: ID o nombre) una herramienta API, una llamada HTTP que el bot ' +
                 'hace durante la conversación. Al modificar sólo hace falta mandar lo que cambia; las listas de variables, si ' +
                 'las mandas, sustituyen a las anteriores, y la API vuelve a "unconfigured" salvo que indiques status. ' +
-                'Pruébala después con treeflow_test_tool. Variables, autenticación y jsonPath: treeflow_guide("apis").',
+                'Pruébala después con treeflow_test_tool. Variables, autenticación y jsonPath: treeflow_guide("apis"). En un bot ' +
+                'generativo, cada entrada lleva required, tipo y opciones, y se usa con #nombre en un prompt: treeflow_guide("generativo").',
             inputSchema: {
                 type: 'object',
                 properties: {

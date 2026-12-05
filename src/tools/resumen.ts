@@ -61,6 +61,8 @@ export function leafLine(leaf: any, names: CanvasNames): string {
   if (Array.isArray(c.intents) && c.intents.length) parts.push(`escucha: ${list(c.intents.map(route), 12)}`);
   if (Array.isArray(c.events) && c.events.length) parts.push(`eventos: ${list(c.events.map(route))}`);
 
+  if (leaf.type === 'playbook') parts.push(c.promptId ? `prompt ${c.promptId}` : c.instruccion ? 'instrucción propia' : 'sin prompt');
+  if (c.transferConfigId) parts.push(`transferencia ${c.transferConfigId}`);
   const tools = (c.toolIds?.length ?? 0) + (c.toolId ? 1 : 0);
   if (tools) parts.push(`${tools} API`);
   if (c.scriptIds?.length) parts.push(`${c.scriptIds.length} script`);
@@ -155,6 +157,8 @@ export function treeHeader(tree: any, showEnvironment = false): string {
   if (tree.ml_confidence_threshold !== undefined) parts.push(`umbral ML ${tree.ml_confidence_threshold}`);
   if (tree.fuzzy_confidence_threshold !== undefined) parts.push(`umbral difuso ${tree.fuzzy_confidence_threshold}`);
   if (tree.condicionales) parts.push('condicionales');
+  // Un bot generativo dice con qué IA conversa; sin credencial sólo contesta «sin credencial».
+  if (tree.engine === 'savia') parts.push(`generativo · ${tree.savia_credential_id ? `IA ${tree.savia_model || 'modelo por defecto'}` : 'SIN credencial de IA'}`);
   return parts.join(' · ');
 }
 

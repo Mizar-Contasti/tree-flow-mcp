@@ -17,6 +17,10 @@ export declare function registerDiagnosticTools(client: TreeflowClient): ({
                 type: string;
                 description: string;
             };
+            ver_prompt: {
+                type: string;
+                description: string;
+            };
             limit?: undefined;
             offset?: undefined;
             intent?: undefined;
@@ -29,6 +33,7 @@ export declare function registerDiagnosticTools(client: TreeflowClient): ({
         tree_id: string;
         message: string;
         session_id?: string;
+        ver_prompt?: boolean;
     }) => Promise<{
         content: {
             type: string;
@@ -70,6 +75,7 @@ export declare function registerDiagnosticTools(client: TreeflowClient): ({
                 description: string;
             };
             session_id?: undefined;
+            ver_prompt?: undefined;
         };
         required: string[];
     };
@@ -97,6 +103,7 @@ export declare function registerDiagnosticTools(client: TreeflowClient): ({
                 description: string;
             };
             message?: undefined;
+            ver_prompt?: undefined;
             limit?: undefined;
             offset?: undefined;
             intent?: undefined;

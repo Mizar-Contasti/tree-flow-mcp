@@ -181,6 +181,35 @@ instante y sin reentrenar.
   *_rich + *_blocks: la pregunta o el fallback como bloques enriquecidos (treeflow_guide("bloques")).
   *_template_id: usar una plantilla de mensaje como pregunta o fallback.`,
 
+  generativo: `BOTS GENERATIVOS (engine "savia"; el motor se elige al crear el bot y no cambia)
+Piezas: nodos generativos (type playbook) cada uno con un PROMPT; los prompts viven en la sección «Prompts» y varios nodos
+  pueden compartir uno. El modelo sólo ve lo que el prompt MENCIONA Y el nodo tiene ACTIVADO en su Funcionalidad.
+Menciones en el texto del prompt (los espacios del nombre van como _; sin acentos ni mayúsculas importa poco):
+  @Nodo                 pasar la conversación a otro nodo generativo
+  #herramienta          una API, un script o una consulta SQL del bot (por su nombre)
+  #transferir.Nombre    pasar a una persona por esa transferencia (la palabra: transferir; en inglés transfer; fr
+                        transferer; it trasferire; de weiterleiten; todas valen). #transferir sin nombre: la del nodo
+                        o la activa más antigua. Nombrarla la activa en el nodo
+  #terminar #guardar #opciones   de sistema, sin crearlas: cerrar la conversación, guardar un dato del visitante
+                        (léelo luego con $dato en el prompt) y mostrar botones
+EN ROJO (la interfaz y treeflow_diagnose_generative): @Nodo o #herramienta que no existe, o que existe pero el nodo no tiene
+  activada (no se le ofrece al modelo); #transferir.X sin transferencia con ese nombre o desactivada. Al revés, algo activado
+  y no mencionado tampoco se ofrece. La Funcionalidad del nodo: toolIds (APIs y SQL), scriptIds, transferConfigId.
+Entradas de una API o script (inputVariables, treeflow_save_tool / save_script): required (el motor no llama sin el dato),
+  tipo (texto, numero, fecha, email, telefono, codigo, lista) y opciones (tipo lista). email, telefono y codigo tienen que
+  salir de lo que escribió el visitante: el motor rechaza los inventados. Una entrada ya conocida de la sesión no se pide.
+Los grupos que hacen falta: generativo (siempre) más apis (APIs y scripts) y atencion (transferencias) si los tocas;
+  actívalos con treeflow_enable_tools.
+FLUJO: 1) treeflow_create_tree(engine "savia", purpose, primary_language): ya trae nodos, prompts y ejemplos del rubro.
+  2) treeflow_save_credential (sólo admin; en dev, api_key fake_key usa un simulador sin red) y treeflow_set_generative_ai
+  (credential, model; modelos reales: treeflow_list_models). 3) treeflow_save_tool / save_script / save_transfer si
+  el bot necesita más. 4) treeflow_save_generative_node para nodos nuevos, y treeflow_save_prompt con las menciones.
+  5) activar la Funcionalidad: treeflow_save_generative_node(activar_mencionadas) o activar/transferencia.
+  6) treeflow_diagnose_generative: nada en rojo ni sin mencionar. 7) treeflow_simulate_message: respuesta más la
+  depuración (modelo, camino, herramientas con argumentos y resultado, tokens, motivo de fin). 8) treeflow_get_generative_usage.
+Con un modelo real cada mensaje gasta tokens del cliente: prueba con pocos mensajes. Un prompt corto y concreto rinde más
+  que uno largo; di en él qué hacer cuando una herramienta falla.`,
+
   suites: `SUITES DE PRUEBA (treeflow_save_test_suite, treeflow_run_test_suite)
 Caso: { nombre, turnos: [{ mensaje, asserts: [{ tipo, valor, nombre? }] }] }. Cada caso corre en
 una sesión nueva; sus turnos, en orden.

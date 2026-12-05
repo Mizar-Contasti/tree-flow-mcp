@@ -13,6 +13,9 @@ export declare function registerTreeTools(client: TreeflowClient): ({
             description?: undefined;
             purpose?: undefined;
             primary_language?: undefined;
+            engine?: undefined;
+            credential?: undefined;
+            model?: undefined;
             webhook_url?: undefined;
             nlp_mode?: undefined;
             sentiment_analysis_enabled?: undefined;
@@ -45,6 +48,9 @@ export declare function registerTreeTools(client: TreeflowClient): ({
             description?: undefined;
             purpose?: undefined;
             primary_language?: undefined;
+            engine?: undefined;
+            credential?: undefined;
+            model?: undefined;
             webhook_url?: undefined;
             nlp_mode?: undefined;
             sentiment_analysis_enabled?: undefined;
@@ -88,6 +94,9 @@ export declare function registerTreeTools(client: TreeflowClient): ({
             description?: undefined;
             purpose?: undefined;
             primary_language?: undefined;
+            engine?: undefined;
+            credential?: undefined;
+            model?: undefined;
             webhook_url?: undefined;
             nlp_mode?: undefined;
             sentiment_analysis_enabled?: undefined;
@@ -130,6 +139,19 @@ export declare function registerTreeTools(client: TreeflowClient): ({
                 type: string;
                 description: string;
             };
+            engine: {
+                type: string;
+                enum: string[];
+                description: string;
+            };
+            credential: {
+                type: string;
+                description: string;
+            };
+            model: {
+                type: string;
+                description: string;
+            };
             tree_id?: undefined;
             secciones?: undefined;
             rama?: undefined;
@@ -148,6 +170,9 @@ export declare function registerTreeTools(client: TreeflowClient): ({
         description?: string;
         purpose?: string;
         primary_language?: string;
+        engine?: "clasico" | "savia";
+        credential?: string;
+        model?: string;
     }) => Promise<{
         content: {
             type: string;
@@ -208,6 +233,9 @@ export declare function registerTreeTools(client: TreeflowClient): ({
             secciones?: undefined;
             rama?: undefined;
             primary_language?: undefined;
+            engine?: undefined;
+            credential?: undefined;
+            model?: undefined;
         };
         required: string[];
     };

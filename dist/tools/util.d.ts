@@ -37,6 +37,22 @@ export declare const variableSchema: {
                 type: string;
                 description: string;
             };
+            required: {
+                type: string;
+                description: string;
+            };
+            tipo: {
+                type: string;
+                enum: string[];
+                description: string;
+            };
+            opciones: {
+                type: string;
+                items: {
+                    type: string;
+                };
+                description: string;
+            };
         };
         required: string[];
     };
