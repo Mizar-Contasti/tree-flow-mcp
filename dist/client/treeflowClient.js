@@ -1257,6 +1257,30 @@ export class TreeflowClient {
         const response = await this.client.get('/api/credentials/');
         return response.data;
     }
+    // --- 15b. CONVERSIÓN ENTRE MOTORES (determinista ⇄ generativo; crea un bot nuevo, el original no se toca) ---
+    /** Empieza a convertir el bot (202): el trabajo corre en el servidor y se sigue con getConversion. */
+    async startConversion(treeId, data) {
+        const response = await this.client.post(`/bots/${treeId}/convertir`, data);
+        return conversionDe(response.data);
+    }
+    /** Cuántas llamadas a la IA haría la conversión, sin llamarla. */
+    async estimateConversion(treeId, credentialId) {
+        const response = await this.client.get(`/bots/${treeId}/conversion/estimacion`, { params: { credential_id: credentialId } });
+        return response.data;
+    }
+    /** La conversión en curso de ese bot, o null. */
+    async getActiveConversion(treeId) {
+        const response = await this.client.get(`/bots/${treeId}/conversiones/activa`);
+        return conversionDe(response.data);
+    }
+    async getConversion(conversionId) {
+        const response = await this.client.get(`/bots/conversiones/${conversionId}`);
+        return conversionDe(response.data);
+    }
+    async cancelConversion(conversionId) {
+        const response = await this.client.post(`/bots/conversiones/${conversionId}/cancelar`);
+        return conversionDe(response.data);
+    }
     // --- 16. TREEFLOW GENERATIVO (bots con Tree.engine = "savia") ---
     /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
     async listPrompts(treeId) {
@@ -1296,5 +1320,9 @@ export class TreeflowClient {
         });
         return response.data;
     }
+}
+/** Las rutas de conversión responden `{conversion: {...}}` (o `{conversion: null}` si no hay activa). */
+function conversionDe(data) {
+    return data && typeof data === 'object' && 'conversion' in data ? data.conversion : data ?? null;
 }
 //# sourceMappingURL=treeflowClient.js.map

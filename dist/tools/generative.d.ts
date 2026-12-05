@@ -26,6 +26,7 @@ export declare function depuracionGenerativa(d: any, opts?: {
     verPrompt?: boolean;
     consumo?: any;
 }): string[];
+export declare function credencialPorRef(client: TreeflowClient, ref: string): Promise<any>;
 /** Para treeflow_create_tree: la credencial y el modelo de un bot recién creado. */
 export declare function asignarIa(client: TreeflowClient, treeId: string, credential?: string, model?: string): Promise<any>;
 export declare function registerGenerativeTools(client: TreeflowClient): ({

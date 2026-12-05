@@ -186,7 +186,7 @@ export function depuracionGenerativa(d, opts = {}) {
     return out;
 }
 // ── Credenciales ─────────────────────────────────────────────────────────────
-async function credencialPorRef(client, ref) {
+export async function credencialPorRef(client, ref) {
     const lista = await client.listCredentials();
     return buscar(lista, ref, 'credenciales', 'credential_id');
 }

@@ -198,6 +198,16 @@ FLUJO: 1) treeflow_create_tree(engine "savia", purpose, primary_language): ya tr
   5) activar la Funcionalidad: treeflow_save_generative_node(activar_mencionadas) o activar/transferencia.
   6) treeflow_diagnose_generative: nada en rojo ni sin mencionar. 7) treeflow_simulate_message: respuesta más la
   depuración (modelo, camino, herramientas con argumentos y resultado, tokens, motivo de fin). 8) treeflow_get_generative_usage.
+CONVERTIR ENTRE MOTORES (treeflow_convert_bot; crea un bot NUEVO, el original no se toca):
+  determinista → generativo: la IA agrupa intenciones y flujos en nodos y escribe sus prompts con @Nodo, #herramienta y
+  #transferir.Nombre (validados: una mención que no existe se repara o se quita con advertencia).
+  generativo → determinista: la IA escribe por nodo intenciones (≥5 frases), respuestas, parámetros y el paso a otro
+  flujo; se encola el entrenamiento. Sin equivalente: #terminar, el razonamiento libre y los datos de texto libre.
+  Se copian sin IA y sin secretos las APIs, scripts, SQL y transferencias (vuelve a escribir cabeceras, tokens y
+  contraseñas); el bot nuevo nace con los canales apagados. Orden: 1) solo_estimar con el usuario si el bot es grande;
+  2) convertir; 3) leer las advertencias; 4) generativo: treeflow_diagnose_generative; determinista:
+  treeflow_get_training_status hasta que termine; 5) treeflow_simulate_message con los casos del bot original;
+  6) publicar ambientes o encender canales sólo si el usuario lo pide.
 Con un modelo real cada mensaje gasta tokens del cliente: prueba con pocos mensajes. Un prompt corto y concreto rinde más
   que uno largo; di en él qué hacer cuando una herramienta falla.`,
     suites: `SUITES DE PRUEBA (treeflow_save_test_suite, treeflow_run_test_suite)

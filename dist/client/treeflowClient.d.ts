@@ -423,6 +423,21 @@ export declare class TreeflowClient {
         is_active?: boolean;
     }): Promise<any>;
     listCredentials(): Promise<any>;
+    /** Empieza a convertir el bot (202): el trabajo corre en el servidor y se sigue con getConversion. */
+    startConversion(treeId: string, data: {
+        nombre: string;
+        credential_id: string;
+        modelo?: string;
+        idioma?: string;
+        asignar_credencial?: boolean;
+        entrenar?: boolean;
+    }): Promise<any>;
+    /** Cuántas llamadas a la IA haría la conversión, sin llamarla. */
+    estimateConversion(treeId: string, credentialId: string): Promise<any>;
+    /** La conversión en curso de ese bot, o null. */
+    getActiveConversion(treeId: string): Promise<any>;
+    getConversion(conversionId: string): Promise<any>;
+    cancelConversion(conversionId: string): Promise<any>;
     /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
     listPrompts(treeId: string): Promise<any[]>;
     createPrompt(treeId: string, data: {

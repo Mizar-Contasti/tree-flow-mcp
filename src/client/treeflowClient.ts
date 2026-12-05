@@ -1435,6 +1435,35 @@ export class TreeflowClient {
     return response.data;
   }
 
+  // --- 15b. CONVERSIÓN ENTRE MOTORES (determinista ⇄ generativo; crea un bot nuevo, el original no se toca) ---
+  /** Empieza a convertir el bot (202): el trabajo corre en el servidor y se sigue con getConversion. */
+  async startConversion(treeId: string, data: { nombre: string; credential_id: string; modelo?: string; idioma?: string; asignar_credencial?: boolean; entrenar?: boolean }) {
+    const response = await this.client.post(`/bots/${treeId}/convertir`, data);
+    return conversionDe(response.data);
+  }
+
+  /** Cuántas llamadas a la IA haría la conversión, sin llamarla. */
+  async estimateConversion(treeId: string, credentialId: string) {
+    const response = await this.client.get(`/bots/${treeId}/conversion/estimacion`, { params: { credential_id: credentialId } });
+    return response.data;
+  }
+
+  /** La conversión en curso de ese bot, o null. */
+  async getActiveConversion(treeId: string) {
+    const response = await this.client.get(`/bots/${treeId}/conversiones/activa`);
+    return conversionDe(response.data);
+  }
+
+  async getConversion(conversionId: string) {
+    const response = await this.client.get(`/bots/conversiones/${conversionId}`);
+    return conversionDe(response.data);
+  }
+
+  async cancelConversion(conversionId: string) {
+    const response = await this.client.post(`/bots/conversiones/${conversionId}/cancelar`);
+    return conversionDe(response.data);
+  }
+
   // --- 16. TREEFLOW GENERATIVO (bots con Tree.engine = "savia") ---
   /** Los prompts del bot, con los nodos que usa cada uno (`usado_por`). */
   async listPrompts(treeId: string) {
@@ -1480,4 +1509,9 @@ export class TreeflowClient {
     });
     return response.data;
   }
+}
+
+/** Las rutas de conversión responden `{conversion: {...}}` (o `{conversion: null}` si no hay activa). */
+function conversionDe(data: any) {
+  return data && typeof data === 'object' && 'conversion' in data ? data.conversion : data ?? null;
 }

@@ -209,7 +209,7 @@ export function depuracionGenerativa(d: any, opts: { verPrompt?: boolean; consum
 
 // ── Credenciales ─────────────────────────────────────────────────────────────
 
-async function credencialPorRef(client: TreeflowClient, ref: string) {
+export async function credencialPorRef(client: TreeflowClient, ref: string) {
   const lista: any[] = await client.listCredentials();
   return buscar(lista, ref, 'credenciales', 'credential_id');
 }

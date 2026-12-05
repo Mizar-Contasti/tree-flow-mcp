@@ -24,6 +24,7 @@ import { registerConditionTools } from './tools/conditions.js';
 import { registerSqlTools } from './tools/sql.js';
 import { registerEnvironmentTools } from './tools/environments.js';
 import { registerGenerativeTools } from './tools/generative.js';
+import { registerConversionTools } from './tools/conversion.js';
 // ── Grupos de herramientas ───────────────────────────────────────────────────
 // El catálogo viaja en cada llamada. Lo que se usa poco va en grupos opcionales, que se
 // activan con TREEFLOW_TOOLSETS o, a mitad de una conversación, con treeflow_enable_tools.
@@ -48,8 +49,8 @@ export const TOOLSETS = {
         match: /^treeflow_(get_tree|update_tree|list_integrations|configure_integration|get_voice_config|update_voice_config|list_users|create_user|update_user|list_credentials)$/,
     },
     generativo: {
-        label: 'bots generativos (engine savia): prompts con @Nodo y #herramienta, nodos, credencial y modelo de IA, diagnóstico y consumo',
-        match: /^treeflow_(save_credential|list_models|set_generative_ai|list_prompts|save_prompt|save_generative_node|diagnose_generative|get_generative_usage)$/,
+        label: 'bots generativos (engine savia): prompts con @Nodo y #herramienta, nodos, credencial y modelo de IA, diagnóstico, consumo y convertir un bot entre determinista y generativo',
+        match: /^treeflow_(save_credential|list_models|set_generative_ai|list_prompts|save_prompt|save_generative_node|diagnose_generative|get_generative_usage|convert_bot|get_conversion)$/,
     },
     ambientes: { label: 'ambientes Dev, QA y Prod: ver y copiar entre ellos (instancias)', match: /^treeflow_(list_environments|publish)$/ },
 };
@@ -172,6 +173,7 @@ export function buildToolGroups(client) {
         sql: registerSqlTools(client),
         environments: registerEnvironmentTools(client),
         generative: registerGenerativeTools(client),
+        conversion: registerConversionTools(client),
         transfers: registerTransferTools(client),
         suites: registerSuiteTools(client),
         livechat: registerLiveChatTools(client),
