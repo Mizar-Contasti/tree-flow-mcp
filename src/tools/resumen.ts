@@ -416,6 +416,8 @@ export function testRunSummary(run: any): string {
     `Ejecución [${run?.id}] · ${run?.status} · ${t.casos_ok ?? '?'}/${t.casos ?? '?'} casos bien · ${t.asserts_ok ?? '?'}/${t.asserts ?? '?'} comprobaciones bien`,
   ];
   if (run?.error_message) lines.push(`error: ${clip(run.error_message, 200)}`);
+  if (t.ensayo) lines.push('En ensayo: las APIs, scripts, SQL y transferencias no se ejecutaron de verdad (se comprobó qué llamaría).');
+  if (t.aviso) lines.push(`Aviso: ${clip(t.aviso, 200)}`);
   const failed = (run?.results ?? []).filter((c: any) => !c.ok);
   if (failed.length) lines.push('Fallaron:');
   for (const c of failed) {

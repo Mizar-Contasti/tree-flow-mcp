@@ -1076,8 +1076,8 @@ export class TreeflowClient {
         const response = await this.client.get(`/test-suites/${suiteId}/export-csv`, { responseType: 'text' });
         return response.data;
     }
-    async runTestSuite(suiteId) {
-        const response = await this.client.post(`/test-suites/${suiteId}/run`);
+    async runTestSuite(suiteId, ensayo) {
+        const response = await this.client.post(`/test-suites/${suiteId}/run`, ensayo === undefined ? undefined : { ensayo });
         return response.data;
     }
     async listTestRuns(suiteId, limit = 20) {

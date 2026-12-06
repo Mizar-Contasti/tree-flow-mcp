@@ -346,7 +346,7 @@ export declare class TreeflowClient {
     deleteTestSuite(suiteId: string): Promise<any>;
     importTestSuiteCsv(suiteId: string, csv: string, modo?: 'reemplazar' | 'agregar'): Promise<any>;
     exportTestSuiteCsv(suiteId: string): Promise<string>;
-    runTestSuite(suiteId: string): Promise<any>;
+    runTestSuite(suiteId: string, ensayo?: boolean): Promise<any>;
     listTestRuns(suiteId: string, limit?: number): Promise<any>;
     getTestRun(runId: string): Promise<any>;
     compareTestRuns(runId: string, otherRunId: string): Promise<any>;

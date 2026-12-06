@@ -423,6 +423,10 @@ export function testRunSummary(run) {
     ];
     if (run?.error_message)
         lines.push(`error: ${clip(run.error_message, 200)}`);
+    if (t.ensayo)
+        lines.push('En ensayo: las APIs, scripts, SQL y transferencias no se ejecutaron de verdad (se comprobó qué llamaría).');
+    if (t.aviso)
+        lines.push(`Aviso: ${clip(t.aviso, 200)}`);
     const failed = (run?.results ?? []).filter((c) => !c.ok);
     if (failed.length)
         lines.push('Fallaron:');

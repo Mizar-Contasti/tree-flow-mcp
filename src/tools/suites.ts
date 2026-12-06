@@ -21,7 +21,7 @@ const casesSchema = {
               items: {
                 type: 'object',
                 properties: {
-                  tipo: { type: 'string', enum: ['intencion', 'respuesta_contiene', 'parametro', 'slot', 'evento'] },
+                  tipo: { type: 'string', enum: ['intencion', 'respuesta_contiene', 'parametro', 'slot', 'evento', 'herramienta', 'transferencia', 'nodo'] },
                   valor: { type: 'string', description: 'Lo esperado' },
                   nombre: { type: 'string', description: 'El parámetro, si tipo es "parametro"' },
                 },
@@ -100,9 +100,15 @@ export function registerSuiteTools(client: TreeflowClient) {
       description:
         'Ejecuta la suite completa contra el motor del bot y devuelve los totales y el detalle sólo de lo que falló ' +
         '(lo que pasó no se repite; el detalle completo está en treeflow_get_test_run). Corre en la misma petición. ' +
-        'Reentrena antes si cambiaste intenciones o entidades, o fallará por el modelo viejo.',
-      inputSchema: { type: 'object', properties: { suite_id: { type: 'string' } }, required: ['suite_id'] },
-      handler: async (a: { suite_id: string }) => ok(testRunSummary(await client.runTestSuite(a.suite_id))),
+        'Reentrena antes si cambiaste intenciones o entidades, o fallará por el modelo viejo. ensayo: true no ejecuta de ' +
+        'verdad APIs, scripts, SQL ni transferencias (se comprueba qué llamaría); sin indicarlo, el servidor usa ensayo en ' +
+        'las suites con asserts herramienta o transferencia (las de una conversión).',
+      inputSchema: {
+        type: 'object',
+        properties: { suite_id: { type: 'string' }, ensayo: { type: 'boolean', description: 'false para ejecutar las APIs y transferencias de verdad' } },
+        required: ['suite_id'],
+      },
+      handler: async (a: { suite_id: string; ensayo?: boolean }) => ok(testRunSummary(await client.runTestSuite(a.suite_id, a.ensayo))),
     },
     {
       name: 'treeflow_list_test_runs',

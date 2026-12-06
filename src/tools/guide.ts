@@ -213,7 +213,11 @@ CONVERTIR ENTRE MOTORES (treeflow_convert_bot; crea un bot NUEVO, el original no
   generativo → determinista: la IA escribe por nodo intenciones (≥5 frases), respuestas, parámetros y el paso a otro
   flujo; se encola el entrenamiento. Sin equivalente: #terminar, el razonamiento libre y los datos de texto libre.
   Se copian sin IA y sin secretos las APIs, scripts, SQL y transferencias (vuelve a escribir cabeceras, tokens y
-  contraseñas); el bot nuevo nace con los canales apagados. Orden: 1) solo_estimar con el usuario si el bot es grande;
+  contraseñas); el bot nuevo nace con los canales apagados.
+  Comportamiento: antes de convertir, conversa con el original con casos de prueba generados (nunca conversaciones de
+  clientes; sus APIs no se ejecutan, se anota qué llamaría) y mapea qué herramienta, transferencia o cierre usa cada caso;
+  el bot nuevo debe reproducirlo. Después repite los casos contra el nuevo (si es determinista, tras entrenar), corrige
+  una vez las diferencias y deja los casos como suite de Pruebas (asserts herramienta, transferencia, nodo). Orden: 1) solo_estimar con el usuario si el bot es grande;
   2) convertir; 3) leer las advertencias; 4) generativo: treeflow_diagnose_generative; determinista:
   treeflow_get_training_status hasta que termine; 5) treeflow_simulate_message con los casos del bot original;
   6) publicar ambientes o encender canales sólo si el usuario lo pide.
@@ -227,6 +231,8 @@ Tipos de assert:
   intencion: la intención detectada es valor · evento: igual, para eventos
   respuesta_contiene: la respuesta contiene valor (sin distinguir mayúsculas)
   parametro: el parámetro "nombre" vale valor · slot: el slot filling está pidiendo valor
+  herramienta: una API, script o consulta con ese nombre corrió en el caso hasta este turno
+  transferencia: el caso transfirió a una persona (con valor, por esa transferencia) · nodo: la conversación quedó en ese nodo
 Reentrena antes de correrla si cambiaste intenciones o entidades. run_test_suite devuelve los
 totales y sólo lo que falló; treeflow_compare_test_runs dice qué cambió entre dos ejecuciones.`,
 };

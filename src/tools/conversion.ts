@@ -6,7 +6,8 @@ import { ok } from './util.js';
 // con una IA (la credencial que se elija); el original no se toca. Backend: POST /bots/{id}/convertir y
 // services/conversion_bot/. El trabajo corre en el servidor; aquí se espera y se resume lo que hay que revisar.
 
-const ACTIVAS = new Set(['pendiente', 'en_curso']);
+// `cancelando`: se pidió cancelar con el bot ya creado y el servidor aún no detuvo el trabajo (sigue contando como activa).
+const ACTIVAS = new Set(['pendiente', 'en_curso', 'cancelando']);
 const ESPERA_POR_DEFECTO_S = 240;
 const ESPERA_MAXIMA_S = 600;
 
@@ -19,6 +20,7 @@ const GRUPOS: Record<string, string> = {
   sin_equivalente: 'Sin equivalente en el otro motor',
   ia: 'Lo que la IA dijo que no pudo convertir',
   limites: 'Recortado por los límites del plan',
+  comportamiento: 'Casos que no se comportan igual que el original',
 };
 
 /** El estado de una conversión en texto, con lo que falta revisar si ya terminó. */
@@ -32,7 +34,22 @@ export function resumenConversion(c: any): string {
   }
   if (c.error) lineas.push(`Error: ${c.error}`);
   if (c.destino_tree_id) lineas.push(`Bot nuevo: ${c.destino_tree_id}`);
+  if (c.estado === 'cancelado' && c.destino_tree_id) lineas.push('Se canceló con el bot nuevo ya creado: se conserva; revísalo o bórralo.');
   if (c.entrenamiento) lineas.push(`Entrenamiento: ${c.entrenamiento.estado}`);
+  const v = c.verificacion;
+  if (v) {
+    if (v.estado === 'hecha') {
+      const antes = v.iguales_antes_de_corregir != null && v.iguales_antes_de_corregir !== v.iguales ? ` (antes de corregir: ${v.iguales_antes_de_corregir})` : '';
+      lineas.push(`Comportamiento: ${v.iguales} de ${v.casos} casos se comportan igual que el original${antes}`);
+      for (const d of (v.diferencias ?? []).slice(0, 10)) lineas.push(`  - ${d.caso}: esperado ${d.esperado} · obtenido ${d.obtenido}`);
+      if ((v.diferencias ?? []).length > 10) lineas.push(`  … y ${v.diferencias.length - 10} diferencias más`);
+    } else if (v.estado === 'sin_verificar' || v.estado === 'omitida') {
+      lineas.push(`Comportamiento: ${v.estado === 'omitida' ? 'no se mapeó' : 'sin verificar'}${v.motivo ? ` (${v.motivo})` : ''}`);
+    } else {
+      lineas.push(`Comportamiento: ${v.estado}`);
+    }
+    if (v.suite_id) lineas.push(`Suite con los casos: ${v.suite_id} (treeflow_run_test_suite para volver a correrla tras editar el bot)`);
+  }
   const advertencias: any[] = c.advertencias ?? [];
   if (advertencias.length) {
     const porTipo = new Map<string, string[]>();
@@ -81,7 +98,9 @@ export function registerConversionTools(client: TreeflowClient) {
         'sus prompts con @Nodo/#herramienta) o generativo → determinista (la IA escribe intenciones, frases, respuestas y ' +
         'flujos; se encola el entrenamiento). El original no se toca; integraciones, scripts, SQL y transferencias se ' +
         'copian sin secretos; el nuevo nace con los canales apagados. Gasta tokens de la credencial elegida: con ' +
-        'solo_estimar mira antes cuántas llamadas hará. Espera a que termine (o devuelve el id para treeflow_get_conversion).',
+        'solo_estimar mira antes cuántas llamadas hará. Mapea el comportamiento del original con conversaciones de prueba generadas (en ensayo: no ejecuta ' +
+        'sus APIs), lo reproduce, verifica el bot nuevo con los mismos casos y corrige una vez. Tarda varios minutos: espera ' +
+        'hasta esperar_segundos y si no, sigue en el servidor (treeflow_get_conversion).',
       inputSchema: {
         type: 'object',
         properties: {
@@ -103,7 +122,8 @@ export function registerConversionTools(client: TreeflowClient) {
         const hacia = origen.engine === 'savia' ? 'determinista' : 'generativo';
         if (a.solo_estimar) {
           const e = await client.estimateConversion(origen.tree_id, cred.credential_id);
-          return ok(`Convertir «${origen.name}» (${tipo(origen.engine)}) a ${hacia}: ≈ ${e.llamadas_estimadas} llamadas a la IA con ${cred.name}.\n${JSON.stringify(e)}`);
+          const original = e.gasta_credencial_del_original ? `\nConversar con el bot original para mapearlo gasta ≈ ${e.llamadas_del_original ?? '?'} llamadas de SU propia credencial de IA.` : '';
+          return ok(`Convertir «${origen.name}» (${tipo(origen.engine)}) a ${hacia}: ≈ ${e.llamadas_estimadas} llamadas a la IA con ${cred.name} (máximo ${e.llamadas_maximas ?? '?'})${e.casos ? `, con ${e.casos} conversaciones de prueba para mapear y verificar el comportamiento` : ''}.${original}\n${JSON.stringify(e)}`);
         }
         const body: Parameters<TreeflowClient['startConversion']>[1] & Record<string, any> = {
           nombre: (a.nombre || `${origen.name} (${hacia})`).slice(0, 100),
@@ -130,7 +150,8 @@ export function registerConversionTools(client: TreeflowClient) {
       name: 'treeflow_get_conversion',
       description:
         'El estado de una conversión entre motores (treeflow_convert_bot): avance, tokens, advertencias y qué revisar del ' +
-        'bot nuevo. Con tree_id, la que esté en curso para ese bot. cancelar la detiene (no deja ningún bot a medias).',
+        'bot nuevo. Con tree_id, la que esté en curso para ese bot. cancelar la detiene: antes de crear el bot no deja nada; si ya ' +
+        'estaba creado (verificando o corrigiendo) el bot se conserva y hay que revisarlo o borrarlo.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -148,7 +169,7 @@ export function registerConversionTools(client: TreeflowClient) {
           if (!c) return ok('Ese bot no tiene ninguna conversión en curso.');
         } else throw new Error('Indica conversion_id o tree_id.');
         if (a.cancelar) {
-          if (!ACTIVAS.has(c.estado)) return ok(`No se cancela: ya está ${c.estado}.\n${resumenConversion(c)}`);
+          if (!ACTIVAS.has(c.estado) || c.estado === 'cancelando') return ok(`No se cancela: ya está ${c.estado}.\n${resumenConversion(c)}`);
           c = await client.cancelConversion(c.conversion_id);
         } else if (a.esperar_segundos) {
           c = await esperar(client, c, Math.min(a.esperar_segundos, ESPERA_MAXIMA_S));

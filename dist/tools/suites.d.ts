@@ -15,6 +15,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             cases?: undefined;
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
             run_id?: undefined;
             other_run_id?: undefined;
@@ -45,6 +46,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             cases?: undefined;
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
             run_id?: undefined;
             other_run_id?: undefined;
@@ -129,6 +131,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             };
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
             run_id?: undefined;
             other_run_id?: undefined;
@@ -163,6 +166,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             name?: undefined;
             description?: undefined;
             cases?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
             run_id?: undefined;
             other_run_id?: undefined;
@@ -170,6 +174,41 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
         required: string[];
     };
     handler: (a: any) => Promise<{
+        content: {
+            type: string;
+            text: string;
+        }[];
+    }>;
+} | {
+    name: string;
+    description: string;
+    inputSchema: {
+        type: string;
+        properties: {
+            suite_id: {
+                type: string;
+                description?: undefined;
+            };
+            ensayo: {
+                type: string;
+                description: string;
+            };
+            tree_id?: undefined;
+            name?: undefined;
+            description?: undefined;
+            cases?: undefined;
+            csv?: undefined;
+            modo?: undefined;
+            limit?: undefined;
+            run_id?: undefined;
+            other_run_id?: undefined;
+        };
+        required: string[];
+    };
+    handler: (a: {
+        suite_id: string;
+        ensayo?: boolean;
+    }) => Promise<{
         content: {
             type: string;
             text: string;
@@ -195,6 +234,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             cases?: undefined;
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             run_id?: undefined;
             other_run_id?: undefined;
         };
@@ -226,6 +266,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             cases?: undefined;
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
             other_run_id?: undefined;
         };
@@ -260,6 +301,7 @@ export declare function registerSuiteTools(client: TreeflowClient): ({
             cases?: undefined;
             csv?: undefined;
             modo?: undefined;
+            ensayo?: undefined;
             limit?: undefined;
         };
         required: string[];

@@ -92,3 +92,14 @@ test('el cliente desenvuelve {conversion} como lo devuelve el backend', async ()
   assert.equal((await client.startConversion(ORIGEN, { nombre: 'x', credential_id: 'c' })).estado, 'en_curso');
   assert.equal((await client.cancelConversion('conv-1')).conversion_id, 'conv-1');
 });
+
+test('el resumen dice cuántos casos se comportan igual, las diferencias y la suite', () => {
+  const r = resumenConversion(hecha({ verificacion: {
+    estado: 'hecha', casos: 10, iguales: 9, iguales_antes_de_corregir: 6,
+    diferencias: [{ caso: 'Reservar mesa', esperado: 'herramientas: crear_reserva', obtenido: 'herramientas: ninguna' }], suite_id: 'suite-1', motivo: null,
+  } }));
+  assert.match(r, /9 de 10 casos se comportan igual que el original \(antes de corregir: 6\)/);
+  assert.match(r, /Reservar mesa: esperado herramientas: crear_reserva · obtenido herramientas: ninguna/);
+  assert.match(r, /Suite con los casos: suite-1/);
+  assert.match(resumenConversion(hecha({ verificacion: { estado: 'omitida', motivo: 'el bot original no está entrenado' } })), /no se mapeó \(el bot original no está entrenado\)/);
+});
