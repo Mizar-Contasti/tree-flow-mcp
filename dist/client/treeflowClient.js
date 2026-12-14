@@ -91,14 +91,20 @@ export function editList(current, add = [], remove = []) {
             out.push(s);
     return out;
 }
-// El backend valida los valores de entidad como { key, synonyms }.
-// Se acepta `value` como alias de `key` por comodidad al dictarlos.
+// Hoy el backend guarda de cada valor sólo { key, synonyms } (schemas/entity_schemas.py ValueItem) y
+// descarta lo demás. Aun así, el resto de campos de un valor se reenvía tal cual y se conserva al editar:
+// cuando el backend tenga los atributos de entidad ({ key, synonyms, atributos: { precio, … } };
+// pendientes/atributos-de-entidades.md en treeflow), editar los sinónimos no los borrará.
+// Se acepta `value` como alias de `key` y `synonyms` siempre va en lista.
 function normalizeEntityValues(values) {
-    return (values || []).map((v) => ({
-        key: v?.key ?? v?.value ?? '',
-        synonyms: v?.synonyms ?? [],
-        ...(v?.entity ? { entity: v.entity } : {}),
-    }));
+    return (values || []).map((v) => {
+        const { key, value, synonyms, ...extra } = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+        return {
+            ...extra,
+            key: key ?? value ?? '',
+            synonyms: Array.isArray(synonyms) ? [...synonyms] : typeof synonyms === 'string' && synonyms ? [synonyms] : [],
+        };
+    });
 }
 const stripAt = (ref) => String(ref ?? '').trim().replace(/^@/, '');
 const isSystemEntity = (ref) => ref.startsWith('sys.');
@@ -564,7 +570,7 @@ export class TreeflowClient {
         const response = await this.client.get(`/trees/${treeId}/entities`);
         return response.data;
     }
-    // EntitySchema exige id, name y type; los valores van como { key, synonyms }.
+    // EntitySchema exige id, name y type; los valores van como { key, synonyms, ...extras }.
     async createEntity(treeId, data) {
         const response = await this.client.post(`/trees/${treeId}/entities`, {
             id: randomUUID(),
@@ -585,16 +591,24 @@ export class TreeflowClient {
     async updateEntity(treeId, entityId, data) {
         const current = await this.getEntity(treeId, entityId);
         const { add_values, remove_values, ...fields } = data;
-        let values = normalizeEntityValues(fields.values ?? current?.values);
+        const saved = current?.values ?? [];
+        // Con values se sustituye la lista, pero un valor que ya existía (misma key) conserva sus
+        // otros campos (p. ej. atributos) si no se mandan; mandarlos en null los quita.
+        let values = normalizeEntityValues(fields.values?.map((v) => {
+            const key = v?.key ?? v?.value;
+            const same = key === undefined ? undefined : saved.find((s) => (s?.key ?? s?.value) === key);
+            return same ? { ...same, ...v } : v;
+        }) ?? saved);
         if (remove_values?.length) {
             const drop = new Set(remove_values.map((k) => k.trim()));
             values = values.filter((v) => !drop.has(String(v.key).trim()));
         }
-        // Un valor que ya existe no se duplica: se le suman los sinónimos nuevos.
+        // Un valor que ya existe no se duplica: se le suman los sinónimos nuevos y se actualizan
+        // sólo los campos enviados; los demás se conservan.
         for (const v of normalizeEntityValues(add_values)) {
             const same = values.find((x) => x.key === v.key);
             if (same)
-                same.synonyms = [...new Set([...(same.synonyms ?? []), ...v.synonyms])];
+                Object.assign(same, v, { synonyms: [...new Set([...(same.synonyms ?? []), ...v.synonyms])] });
             else
                 values.push(v);
         }

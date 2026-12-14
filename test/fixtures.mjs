@@ -53,6 +53,17 @@ export const entities = [
   { id: 'ent-cp', name: 'codigo_postal', type: 'regex', values: [], pattern: '^[0-9]{5}$' },
 ];
 
+// Valores con otros campos además de key y synonyms: la forma de los atributos de entidad que llegará al
+// backend (pendientes/atributos-de-entidades.md en treeflow). Hoy el backend los descarta; el MCP no debe
+// perderlos por su cuenta al editar.
+export const valoresMenu = [
+  { key: 'café', synonyms: ['cafecito'], atributos: { precio: 45, tamano: '250 ml', disponible: true } },
+  { key: 'té', synonyms: [], atributos: { precio: 30, disponible: false } },
+  { key: 'agua', synonyms: ['agua natural'], atributos: { precio: 0 } },
+];
+
+export const entidadMenu = { id: 'ent-menu', name: 'menu', type: 'simple', values: valoresMenu, pattern: null };
+
 export const templates = [
   { id: 'tpl-precios', name: 'respuesta_precios', text: 'El café cuesta {$precio}.', responses: [{ type: 'text', value: 'El café cuesta {$precio}.' }, { type: 'payload', value: '{}' }], tree_id: TREE_ID },
 ];
