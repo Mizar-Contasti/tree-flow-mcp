@@ -138,3 +138,19 @@ test('trigger_training que falla trae el error del historial', async () => {
   }));
   assert.match(texto(await tools.trigger_training.handler({ tree_id: fx.TREE_ID })), /FALLIDO .* · can_use false · error en ml: No hay frases/);
 });
+
+test('trigger_training destaca las advertencias de referencias rotas, sin repetirlas', async () => {
+  const tools = herramientas(clienteFalso({
+    triggerTraining: async () => ({ status: 'queued', advertencias: ['El nodo "Saludo" apunta a una intención que no existe'] }),
+    getTrainingStatus: async () => ({ status: 'updated', can_use: true }),
+    listTrainingHistory: async () => ({ items: [{ changes_summary: { advertencias: ['El nodo "Saludo" apunta a una intención que no existe', 'La intención "pedir" usa @color, que no existe'] } }] }),
+  }));
+  const out = texto(await tools.trigger_training.handler({ tree_id: fx.TREE_ID }));
+  assert.match(out, /\nADVERTENCIAS \(2\): .*\n- El nodo "Saludo" .*\n- La intención "pedir" usa @color/);
+});
+
+test('un error 400/409 del backend llega al modelo con su detail íntegro', async () => {
+  const detail = 'La intención se usa en los nodos: Saludo, Despedida. Desconéctala antes de borrarla.';
+  const tools = herramientas(clienteFalso({ deleteIntent: async () => { throw Object.assign(new Error('Request failed with status code 400'), { response: { data: { detail } } }); } }));
+  await assert.rejects(() => tools.delete.handler({ tree_id: fx.TREE_ID, tipo: 'intent', ref: 'x' }), (e) => e.response.data.detail === detail);
+});

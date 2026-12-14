@@ -60,7 +60,7 @@ export function registerIntentTools(client: TreeflowClient) {
         'Actualiza una intención: nombre, frases o parámetros. Lo que no mandes se conserva. Para añadir o quitar ' +
         'frases usa add_patterns / remove_patterns (no hace falta leerlas antes); patterns y entities, si los ' +
         'mandas, sustituyen la lista completa. Un parámetro que ya existía (mismo parameterName) conserva lo que ' +
-        'no mandes de él. Después hay que reentrenar.',
+        'no mandes de él. Si cambias el nombre, actualiza las referencias (nodos, suites de prueba); si ya existe, error 409. Después hay que reentrenar.',
       inputSchema: {
         type: 'object',
         properties: {

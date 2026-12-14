@@ -27,7 +27,7 @@ export function registerBranchTools(client) {
         },
         {
             name: 'treeflow_update_branch',
-            description: 'Actualiza el nombre o descripción de una rama.',
+            description: 'Actualiza el nombre o descripción de una rama. Un nombre ya en uso (sin distinguir mayúsculas) da error 409.',
             inputSchema: {
                 type: 'object',
                 properties: {

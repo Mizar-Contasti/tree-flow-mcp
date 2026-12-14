@@ -119,7 +119,8 @@ Medido con sesiones reales de Claude (Sonnet 5.5) sobre las mismas tareas
 * `treeflow_create_entity` / `treeflow_update_entity`: entidades. Igual, con `add_values` / `remove_values`.
 * `treeflow_save_message_template`: plantillas de mensaje: un texto, o bloques enriquecidos (botones, tarjetas…) dentro de un `payload`.
 * `treeflow_delete(tipo, ref)`: borra una rama, hoja, intención, entidad, plantilla, API, script, captura, transferencia, condición, prompt (bot generativo) o suite.
-* `treeflow_trigger_training` / `treeflow_get_training_status`: reentrenar (espera a que termine; con `probar`, prueba mensajes al terminar) y consultar el estado. Si no hubo cambios desde el último entrenamiento no reentrena; `force: true` lo fuerza.
+* `treeflow_trigger_training` / `treeflow_get_training_status`: reentrenar (espera a que termine; con `probar`, prueba mensajes al terminar) y consultar el estado. Si no hubo cambios desde el último entrenamiento no reentrena; `force: true` lo fuerza. Devuelve las `advertencias` del backend (referencias rotas: nodo que apunta a una intención o mensaje inexistente, intención con `@entidad` inexistente) en un bloque `ADVERTENCIAS`.
+* Borrar y renombrar (backend 0.11.91): `treeflow_delete` de una intención conectada al flujo o de un mensaje usado por un nodo o captura falla con 400 y la lista de nodos (desconéctalos antes); renombrar intención, entidad o flujo con un nombre en uso da 409, y renombrar intención o entidad actualiza sus referencias. Los errores del backend llegan al modelo con su `detail` íntegro.
 * `treeflow_simulate_message`: probar el bot, siguiendo una conversación con su `session_id`. En un bot generativo añade su depuración (ver «generativo»).
 * `treeflow_guide(tema)`: referencia de plantillas, bloques enriquecidos, APIs, scripts, hojas, capturas y suites.
 

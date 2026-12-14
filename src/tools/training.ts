@@ -8,7 +8,8 @@ export function registerTrainingTools(client: TreeflowClient) {
       name: 'treeflow_trigger_training',
       description:
         'Reentrena el modelo NLU del bot con sus intenciones y entidades actuales y ESPERA a que termine: devuelve el ' +
-        'resultado final (si quedó listo para usarse o el error). Con probar, al terminar manda esos mensajes al bot ' +
+        'resultado final (si quedó listo para usarse o el error) y las ADVERTENCIAS de referencias rotas (nodo que apunta a ' +
+        'una intención o mensaje que ya no existe, intención con @entidad inexistente). Con probar, al terminar manda esos mensajes al bot ' +
         '(cada uno en una conversación nueva) y dice qué intención ganó y qué contestó: entrenar y probar en una llamada.',
       inputSchema: {
         type: 'object',
@@ -56,6 +57,15 @@ export function registerTrainingTools(client: TreeflowClient) {
               lines.push(`- "${clip(message, 60)}" → error: ${clip(e?.response?.data?.detail ?? e?.message ?? e, 120)}`);
             }
           }
+        }
+        // Referencias rotas (nodo que apunta a algo que ya no existe): el bot entrena igual, pero queda algo roto.
+        const avisos = [...new Set<string>([
+          ...(r.queued?.advertencias ?? []),
+          ...(s.advertencias ?? []),
+          ...(r.last?.changes_summary?.advertencias ?? []),
+        ])];
+        if (avisos.length) {
+          lines.push(`ADVERTENCIAS (${avisos.length}): el bot quedó con referencias rotas, corrígelas:`, ...avisos.map((a) => `- ${a}`));
         }
         return ok(lines.join('\n'));
       },

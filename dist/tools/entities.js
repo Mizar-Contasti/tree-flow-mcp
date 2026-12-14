@@ -43,7 +43,7 @@ export function registerEntityTools(client) {
             name: 'treeflow_update_entity',
             description: 'Actualiza una entidad: nombre, tipo, valores o patrón regex. Lo que no mandes se conserva. Para añadir ' +
                 'valores (o sinónimos a uno existente) usa add_values, y para quitarlos remove_values: no hace falta leerlos ' +
-                'antes. values, si lo mandas, sustituye la lista completa. Después hay que reentrenar.',
+                'antes. values, si lo mandas, sustituye la lista completa. Si cambias el nombre, actualiza las referencias (los patrones @entidad de las intenciones, que vuelven como @nueva:vieja; el parámetro conserva su nombre); si ya existe, error 409. Después hay que reentrenar.',
             inputSchema: {
                 type: 'object',
                 properties: {
