@@ -309,6 +309,11 @@ export function withoutMasked(patch) {
             out[k] = v;
     return out;
 }
+/** Pega al script las `advertencias` que el backend devolvió al guardar (sintaxis: lo dejó apagado). */
+function conAdvertencias(script, respuesta) {
+    const avisos = Array.isArray(respuesta?.advertencias) ? respuesta.advertencias : [];
+    return avisos.length ? { ...script, advertencias: avisos } : script;
+}
 export class TreeflowClient {
     client;
     workspaceId;
@@ -797,9 +802,9 @@ export class TreeflowClient {
             ...(input.errorMessage ? { errorMessage: input.errorMessage } : {}),
         };
         config.scripts.push(script);
-        await this.saveFertilizerConfig(treeId, config);
+        const respuesta = await this.saveFertilizerConfig(treeId, config);
         const saved = await this.loadFertilizerConfig(treeId);
-        return saved.scripts.find((x) => x.id === script.id) ?? script;
+        return conAdvertencias(saved.scripts.find((x) => x.id === script.id) ?? script, respuesta);
     }
     async updateScript(treeId, scriptId, patch) {
         const config = await this.loadFertilizerConfig(treeId);
@@ -814,9 +819,9 @@ export class TreeflowClient {
             script.outputVariables = toVariables(outputVariables);
         if (patch.status === undefined)
             script.status = 'unconfigured';
-        await this.saveFertilizerConfig(treeId, config);
+        const respuesta = await this.saveFertilizerConfig(treeId, config);
         const saved = await this.loadFertilizerConfig(treeId);
-        return saved.scripts.find((x) => x.id === script.id) ?? script;
+        return conAdvertencias(saved.scripts.find((x) => x.id === script.id) ?? script, respuesta);
     }
     async deleteScript(treeId, scriptId) {
         const config = await this.loadFertilizerConfig(treeId);

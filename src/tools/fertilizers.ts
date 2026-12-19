@@ -1,5 +1,5 @@
 import { TreeflowClient, maskSecrets } from '../client/treeflowClient.js';
-import { fertilizersSummary, scriptLine, toolLine, toolLogsSummary } from './resumen.js';
+import { fertilizersSummary, scriptGuardado, scriptLine, toolLine, toolLogsSummary } from './resumen.js';
 import { ok, variableSchema } from './util.js';
 
 const STATUS = { type: 'string', enum: ['unconfigured', 'validated', 'deployed', 'error'], description: 'Sólo al modificar' };
@@ -99,7 +99,7 @@ export function registerFertilizerTools(client: TreeflowClient) {
     {
       name: 'treeflow_save_script',
       description:
-        'Crea (sin script_id) o modifica (con script_id: ID o nombre) un script Python o Node.js del bot. El código ' +
+        'Crea (sin script_id) o modifica (con script_id: ID o nombre) un script Python o Node.js del bot. Si el Python tiene error de sintaxis se guarda APAGADO y se avisa. El código ' +
         'lee las entradas con inputs.get("nombre") y deja el resultado en outputs = {…}. Al modificar sólo hace falta ' +
         'mandar lo que cambia. Pruébalo con treeflow_test_script.',
       inputSchema: {
@@ -109,7 +109,7 @@ export function registerFertilizerTools(client: TreeflowClient) {
           script_id: { type: 'string', description: 'Para modificar: ID o nombre. Sin él se crea uno nuevo' },
           name: { type: 'string', description: 'Obligatorio al crear; único por bot' },
           code: { type: 'string', description: 'Obligatorio al crear' },
-          language: { type: 'string', enum: ['python', 'node', 'javascript'], description: 'Default python' },
+          language: { type: 'string', enum: ['python', 'node', 'nodejs', 'javascript', 'js'], description: 'Default python' },
           description: { type: 'string' },
           timeout: { type: 'integer', description: 'Milisegundos (default 5000)' },
           enabled: { type: 'boolean' },
@@ -122,9 +122,9 @@ export function registerFertilizerTools(client: TreeflowClient) {
       },
       handler: async (a: any) => {
         const { tree_id, script_id, ...fields } = a;
-        if (script_id) return ok(`Script actualizado: ${scriptLine(await client.updateScript(tree_id, script_id, fields))}`);
+        if (script_id) return ok(`Script actualizado: ${scriptGuardado(await client.updateScript(tree_id, script_id, fields))}`);
         if (!fields.name || !fields.code) throw new Error('Para crear un script hacen falta name y code (para modificar uno, manda script_id).');
-        return ok(`Script creado: ${scriptLine(await client.createScript(tree_id, fields))}`);
+        return ok(`Script creado: ${scriptGuardado(await client.createScript(tree_id, fields))}`);
       },
     },
     {

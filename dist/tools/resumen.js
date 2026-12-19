@@ -216,6 +216,14 @@ function ioParts(x) {
 const stateParts = (x) => [x.status ? `estado ${x.status}` : '', x.enabled === false ? 'desactivada' : ''].filter(Boolean);
 export const toolLine = (t) => [`- ${t.name} [${t.id}] ${t.method ?? 'POST'} ${clip(maskUrl(t.url ?? ''), 80)}`, ...stateParts(t), ...ioParts(t)].join(' · ');
 export const scriptLine = (s) => [`- ${s.name} [${s.id}] ${s.language ?? 'python'}`, ...stateParts(s), ...ioParts(s)].join(' · ');
+/** Línea del script y, si el backend lo guardó apagado por un error de sintaxis, el aviso con línea y mensaje. */
+export function scriptGuardado(s) {
+    const avisos = (s?.advertencias ?? []).filter((a) => a?.script_id === undefined || a.script_id === s.id || !s.id);
+    if (!avisos.length)
+        return scriptLine(s);
+    const det = avisos.map((a) => `- ${a.tipo ?? 'aviso'}${a.linea ? ` (línea ${a.linea})` : ''}: ${a.mensaje ?? JSON.stringify(a)}`).join('\n');
+    return `${scriptLine(s)}\nATENCIÓN: se guardó APAGADO (enabled=false, estado error); no corre hasta que lo corrijas y lo vuelvas a guardar:\n${det}`;
+}
 export function fertilizersSummary(config) {
     const tools = config?.additionalFertilizers ?? config?.additional_tools ?? [];
     // El backend devuelve los scripts dos veces (scripts y custom_scripts): se usa uno.

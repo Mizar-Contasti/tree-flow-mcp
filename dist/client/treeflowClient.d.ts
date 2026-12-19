@@ -90,7 +90,7 @@ export interface ToolInput {
 export interface ScriptInput {
     name?: string;
     description?: string;
-    language?: 'python' | 'node' | 'javascript';
+    language?: 'python' | 'node' | 'nodejs' | 'javascript' | 'js';
     code?: string;
     timeout?: number;
     inputVariables?: ToolVariableInput[];

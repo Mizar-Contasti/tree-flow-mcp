@@ -333,7 +333,7 @@ export interface ToolInput {
 export interface ScriptInput {
   name?: string;
   description?: string;
-  language?: 'python' | 'node' | 'javascript';
+  language?: 'python' | 'node' | 'nodejs' | 'javascript' | 'js';
   code?: string;
   timeout?: number;
   inputVariables?: ToolVariableInput[];
@@ -388,6 +388,12 @@ export function withoutMasked<T extends Record<string, any>>(patch: T): Partial<
   const out: Record<string, any> = {};
   for (const [k, v] of Object.entries(patch ?? {})) if (v !== MASK) out[k] = v;
   return out as Partial<T>;
+}
+
+/** Pega al script las `advertencias` que el backend devolvió al guardar (sintaxis: lo dejó apagado). */
+function conAdvertencias(script: any, respuesta: any) {
+  const avisos = Array.isArray(respuesta?.advertencias) ? respuesta.advertencias : [];
+  return avisos.length ? { ...script, advertencias: avisos } : script;
 }
 
 export class TreeflowClient {
@@ -930,9 +936,9 @@ export class TreeflowClient {
       ...(input.errorMessage ? { errorMessage: input.errorMessage } : {}),
     };
     config.scripts.push(script);
-    await this.saveFertilizerConfig(treeId, config);
+    const respuesta = await this.saveFertilizerConfig(treeId, config);
     const saved = await this.loadFertilizerConfig(treeId);
-    return saved.scripts.find((x: any) => x.id === script.id) ?? script;
+    return conAdvertencias(saved.scripts.find((x: any) => x.id === script.id) ?? script, respuesta);
   }
 
   async updateScript(treeId: string, scriptId: string, patch: ScriptInput & { status?: string }) {
@@ -944,9 +950,9 @@ export class TreeflowClient {
     if (inputVariables !== undefined) script.inputVariables = toVariables(inputVariables);
     if (outputVariables !== undefined) script.outputVariables = toVariables(outputVariables);
     if (patch.status === undefined) script.status = 'unconfigured';
-    await this.saveFertilizerConfig(treeId, config);
+    const respuesta = await this.saveFertilizerConfig(treeId, config);
     const saved = await this.loadFertilizerConfig(treeId);
-    return saved.scripts.find((x: any) => x.id === script.id) ?? script;
+    return conAdvertencias(saved.scripts.find((x: any) => x.id === script.id) ?? script, respuesta);
   }
 
   async deleteScript(treeId: string, scriptId: string) {

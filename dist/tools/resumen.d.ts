@@ -35,6 +35,8 @@ export declare function treeOutline(data: {
 }, sections?: Section[], branchFilter?: string): string;
 export declare const toolLine: (t: any) => string;
 export declare const scriptLine: (s: any) => string;
+/** Línea del script y, si el backend lo guardó apagado por un error de sintaxis, el aviso con línea y mensaje. */
+export declare function scriptGuardado(s: any): string;
 export declare function fertilizersSummary(config: any): string;
 /** `match_detail` de Treeflow (backend/core/detector/detalle_coincidencia.py): por qué casó la intención y, si empató,
  * por qué ganó. Un Treeflow que no lo manda no añade nada. */

@@ -219,6 +219,14 @@ export const toolLine = (t: any) =>
 export const scriptLine = (s: any) =>
   [`- ${s.name} [${s.id}] ${s.language ?? 'python'}`, ...stateParts(s), ...ioParts(s)].join(' · ');
 
+/** Línea del script y, si el backend lo guardó apagado por un error de sintaxis, el aviso con línea y mensaje. */
+export function scriptGuardado(s: any): string {
+  const avisos: any[] = (s?.advertencias ?? []).filter((a: any) => a?.script_id === undefined || a.script_id === s.id || !s.id);
+  if (!avisos.length) return scriptLine(s);
+  const det = avisos.map((a) => `- ${a.tipo ?? 'aviso'}${a.linea ? ` (línea ${a.linea})` : ''}: ${a.mensaje ?? JSON.stringify(a)}`).join('\n');
+  return `${scriptLine(s)}\nATENCIÓN: se guardó APAGADO (enabled=false, estado error); no corre hasta que lo corrijas y lo vuelvas a guardar:\n${det}`;
+}
+
 export function fertilizersSummary(config: any): string {
   const tools: any[] = config?.additionalFertilizers ?? config?.additional_tools ?? [];
   // El backend devuelve los scripts dos veces (scripts y custom_scripts): se usa uno.
